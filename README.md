@@ -10,6 +10,10 @@ AWS con un contenedor. El deploy a AWS está en [docs/deploy-aws.md](docs/deploy
 Para rehacerlo en equipo por etapas, con valores de control para verificar cada
 paso: [docs/guia-paso-a-paso.md](docs/guia-paso-a-paso.md).
 
+Resumen visual del TP (enunciado, cómo funciona el sistema y qué es cada
+servicio de AWS): [docs/resumen-tp.html](docs/resumen-tp.html). Descarguen el
+repo y abran ese archivo en el navegador.
+
 ## Arquitectura
 
 ```
@@ -54,6 +58,7 @@ tp-mlops/
 │   ├── generate_data.py      copia fiel del notebook de la cátedra
 │   └── seed_s3.py            crea el bucket y sube los datos crudos
 └── docs/
+    ├── resumen-tp.html       resumen visual del TP (abrir en el navegador)
     ├── guia-paso-a-paso.md   cómo rehacerlo por etapas, con valores de control
     └── deploy-aws.md         pasos para AWS
 ```

@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TP Final MLOps 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Resumen del TP para el equipo. Archivo independiente: se abre directo en el navegador.
+   Layout: columna ancha (1320px) con secciones apiladas; en pantallas grandes, grillas de 2 y 3 columnas. */
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  color-scheme: light;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #16212b;
+  --muted: #566573;
+  --line: #d6dde4;
+  --accent: #0d6b70;
+  --accent-soft: #dcefee;
+  --warn: #9a5b00;
+  --warn-soft: #fbefd9;
+  --code-bg: #e9eef2;
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11181f; --surface: #18222b; --ink: #e4eaef; --muted: #9aa8b4; --line: #2b3843;
+    --accent: #5cc4c4; --accent-soft: #163a3c; --warn: #f0b45c; --warn-soft: #3a2c14; --code-bg: #212d37;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11181f; --surface: #18222b; --ink: #e4eaef; --muted: #9aa8b4; --line: #2b3843;
+  --accent: #5cc4c4; --accent-soft: #163a3c; --warn: #f0b45c; --warn-soft: #3a2c14; --code-bg: #212d37;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+img { max-width: 100%; }
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 56px; }
+.top, .data-split, .duo, .how-grid { display: grid; gap: 24px; min-width: 0; }
+.stack { display: grid; gap: 12px; align-content: start; min-width: 0; }
+section { display: grid; gap: 16px; min-width: 0; }
+
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 800; font-stretch: 85%; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; font-weight: 750; font-stretch: 88%; }
+h3 { font-size: 1.1rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow {
+  font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent); margin: 0;
+}
+.lede { font-size: 1.12rem; color: var(--ink); }
+.muted { color: var(--muted); }
+code, .mono { font-family: var(--f-mono); font-size: 0.88em; }
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+li { max-width: 66ch; }
+
+/* Encabezado */
+header { display: grid; gap: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 6px; }
+.fact { display: grid; gap: 2px; }
+.fact b { font-family: var(--f-display); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fact span { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* Estado del equipo */
+.now {
+  background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px;
+  padding: 16px 18px; display: grid; gap: 10px;
+}
+.now h3 { color: var(--accent); }
+.now ul { gap: 4px; }
+.copyrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.copyrow code { font-size: 0.85rem; }
+button {
+  font: 500 0.85rem var(--f-body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Flujo de datos */
+.flow-scroll { overflow-x: auto; padding-bottom: 4px; }
+.flow { display: flex; align-items: stretch; gap: 0; min-width: 640px; }
+.node {
+  flex: 1 1 0; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 12px; display: grid; gap: 4px; align-content: start;
+}
+.node .svc { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.node b { font-family: var(--f-display); font-size: 1rem; font-weight: 700; line-height: 1.2; }
+.node small { color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+.node.core { border-color: var(--accent); background: var(--accent-soft); }
+.arrow { flex: 0 0 28px; display: grid; place-items: center; color: var(--muted); font-family: var(--f-mono); }
+.flow-note { font-size: 0.88rem; color: var(--muted); }
+
+/* Cómo funciona */
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 2.2rem 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); max-width: none; }
+.steps li::before {
+  counter-increment: step; content: counter(step);
+  font-family: var(--f-display); font-weight: 800; color: var(--accent);
+  border: 1.5px solid var(--accent); border-radius: 50%; width: 2rem; height: 2rem;
+  display: grid; place-items: center; font-variant-numeric: tabular-nums;
+}
+.steps .what { display: grid; gap: 2px; min-width: 0; }
+.steps .what b { font-family: var(--f-display); font-weight: 700; }
+.steps .where { font-family: var(--f-mono); font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.runs { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.runs th, .runs td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.runs th { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.runs td:first-child { font-weight: 400; }
+.runs .gap td { color: var(--muted); text-align: center; }
+
+.dbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.db { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+.db code { justify-self: start; font-weight: 500; }
+.db span { font-size: 0.88rem; color: var(--muted); }
+
+/* Diagrama AWS */
+.aws-scroll { overflow-x: auto; }
+.aws {
+  min-width: 680px; display: grid; gap: 10px 0;
+  grid-template-columns: 1fr 72px 1fr 72px 1fr 40px 0.8fr;
+  grid-template-areas:
+    "s3   .    .    .    .    .    .   "
+    "v1   .    .    .    .    .    .   "
+    "ec2  a1   rds  a2   ecs  a3   usr ";
+  align-items: stretch;
+}
+.aws .node { flex: none; }
+.aws .s3 { grid-area: s3; }
+.aws .ec2 { grid-area: ec2; }
+.aws .rds { grid-area: rds; }
+.aws .ecs { grid-area: ecs; }
+.aws .usr { grid-area: usr; }
+.aws .a1 { grid-area: a1; } .aws .a2 { grid-area: a2; } .aws .a3 { grid-area: a3; }
+.aws .v1 { grid-area: v1; text-align: center; font-family: var(--f-mono); font-size: 0.78rem; color: var(--muted); }
+.aws .arrow { flex-direction: column; font-size: 0.72rem; line-height: 1.2; text-align: center; }
+
+/* Partes */
+.part { display: grid; gap: 14px; border-top: 2px solid var(--ink); padding-top: 16px; }
+.part-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.part-head .tag { font-family: var(--f-mono); font-size: 0.8rem; color: var(--muted); }
+
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--f-mono); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td code { white-space: nowrap; }
+.yes { color: var(--warn); font-weight: 600; }
+.no { color: var(--accent); font-weight: 600; }
+
+.req { display: grid; gap: 6px; }
+.req h3 { font-size: 0.95rem; font-family: var(--f-mono); font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+
+/* Trampas */
+.traps { display: grid; gap: 12px; }
+.trap { display: grid; grid-template-columns: 2.2rem 1fr; gap: 10px; align-items: start; }
+.trap .n {
+  font-family: var(--f-display); font-weight: 800; font-size: 1.1rem; color: var(--warn);
+  border: 1.5px solid var(--warn); border-radius: 50%; width: 2rem; height: 2rem; display: grid; place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.trap div { min-width: 0; }
+.trap p { font-size: 0.95rem; }
+.trap.key { background: var(--warn-soft); border-radius: 10px; padding: 14px 16px; }
+
+/* Cronograma */
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.timeline li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); max-width: none; }
+.timeline .when { font-family: var(--f-mono); font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.timeline .what { min-width: 0; display: grid; gap: 4px; }
+.timeline .what b { font-family: var(--f-display); font-weight: 700; }
+.timeline li.hard .when { color: var(--warn); font-weight: 500; }
+.timeline li.hard .what b { color: var(--warn); }
+
+/* Roles */
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.role { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 6px; align-content: start; }
+.role b { font-family: var(--f-display); font-size: 1.02rem; }
+.role p { font-size: 0.9rem; color: var(--muted); }
+
+footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 4px; }
+
+@media (min-width: 760px) {
+  .traps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+  .trap.key { grid-column: 1 / -1; }
+}
+@media (min-width: 980px) {
+  body { padding-block: 48px 72px; }
+  .top { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: end; gap: 40px; }
+  .data-split { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; align-items: start; }
+  .how-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .part { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 40px; }
+  .part > * { grid-column: 1; min-width: 0; }
+  .part > .part-head, .part > .full { grid-column: 1 / -1; }
+  .part > .req { grid-column: 2; grid-row: 2 / span 2; align-self: start; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .part ul.full { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; }
+  .duo { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+}
+@media (min-width: 1180px) {
+  .traps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  body { padding-block: 24px 48px; }
+  .wrap { gap: 44px; }
+  .roles, .dbs { grid-template-columns: 1fr; }
+  .timeline li { grid-template-columns: 1fr; gap: 4px; }
+  td:first-child { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+  <header>
+    <p class="eyebrow">MG70 · Ciencia de Datos en Ambientes Productivos · UTDT</p>
+    <h1>TP Final MLOps 2026</h1>
+    <p class="lede">Un recomendador de productos para publicidad online, llevado a producción en AWS: un pipeline nocturno calcula las recomendaciones, las guarda en una base y una API las sirve en tiempo real.</p>
+    <div class="facts">
+      <div class="fact"><b>4</b><span>integrantes</span></div>
+      <div class="fact"><b>Lun 14/12 · 23:59</b><span>entrega</span></div>
+      <div class="fact"><b>Jue 17/12</b><span>servicios arriba</span></div>
+      <div class="fact"><b>4</b><span>servicios de AWS</span></div>
+    </div>
+  </header>
+
+  <div class="now" role="note">
+    <h3>Dónde estamos</h3>
+    <ul>
+      <li>Grupos armados. Las credenciales de AWS están en el campus, sección TP Final ("Credenciales grupos TP"). No las copien al repo ni a chats.</li>
+      <li>Hay una versión de referencia que corre completa en local, y una guía para rehacerla por etapas: <a href="guia-paso-a-paso.md">docs/guia-paso-a-paso.md</a>.</li>
+    </ul>
+    <div class="copyrow">
+      <code id="clonecmd">git clone https://github.com/GitFornieles/tp-mlops.git</code>
+      <button type="button" id="copybtn">Copiar</button>
+    </div>
+  </div>
+  </div>
+
+  <section aria-labelledby="s-problema">
+    <p class="eyebrow">El problema</p>
+    <h2 id="s-problema">Qué producto mostrarle a cada usuario</h2>
+    <p>Somos una empresa de AdTech con varias marcas como clientes (los <em>advertisers</em>). Cuando un usuario entra a una web, hay que decidir qué productos de ese advertiser mostrarle en el anuncio. Separamos el problema en dos procesos: <strong>generar</strong> las recomendaciones una vez por noche y <strong>servirlas</strong> ya calculadas durante el día.</p>
+    <div class="flow-scroll" role="img" aria-label="Flujo: logs crudos en S3, pipeline de Airflow en EC2 que guarda intermedios en S3, PostgreSQL en RDS, API FastAPI en ECS, cliente.">
+      <div class="flow">
+        <div class="node"><span class="svc">S3</span><b>Logs crudos</b><small>vistas de productos, impresiones y clicks, advertisers activos</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="node core"><span class="svc">EC2 · Airflow</span><b>Pipeline nocturno</b><small>filtra, calcula TopCTR y TopProduct; intermedios a S3</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="node core"><span class="svc">RDS · PostgreSQL</span><b>Recomendaciones</b><small>una fila por día, advertiser, modelo y producto</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="node core"><span class="svc">ECS · Docker</span><b>API FastAPI</b><small>3 endpoints, servida con uvicorn</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="node"><span class="svc">HTTP</span><b>Cliente</b><small>pide recomendaciones en tiempo real</small></div>
+      </div>
+    </div>
+    <p class="flow-note">En verde, lo que construimos nosotros. La base es el único punto de contacto entre el pipeline y la API.</p>
+  </section>
+
+  <section aria-labelledby="s-datos">
+    <p class="eyebrow">Los datos</p>
+    <h2 id="s-datos">Tres archivos sintéticos</h2>
+    <div class="data-split">
+    <div class="stack">
+    <p>Los genera el notebook <code>GenerateTPData.ipynb</code> que viene en el material del TP. Hay 20 advertisers activos y 5 inactivos, cada uno con un catálogo de 100 productos.</p>
+    <p class="muted">Las fechas van del 15/11 al 19/12 de 2026: un día de datos por cada corrida del pipeline.</p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Archivo</th><th>Columnas</th><th>Contenido</th></tr></thead>
+        <tbody>
+          <tr><td><code>advertiser_ids</code></td><td><code>advertiser_id</code></td><td>Los 20 advertisers activos</td></tr>
+          <tr><td><code>product_views</code></td><td><code>advertiser_id, product_id, date</code></td><td>100.000 visitas a productos en las webs de los clientes</td></tr>
+          <tr><td><code>ads_views</code></td><td><code>advertiser_id, product_id, type, date</code></td><td>100.000 eventos de anuncios; <code>type</code> es <code>impression</code> o <code>click</code> (≈1% clicks)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-como">
+    <p class="eyebrow">Cómo funciona</p>
+    <h2 id="s-como">El recorrido de un dato, de punta a punta</h2>
+    <div class="how-grid">
+      <div class="stack">
+        <ol class="steps">
+          <li><div class="what"><b>El script genera todo de una vez</b><span>Los datos de toda la ventana (15/11 al 19/12) se suben a S3 una sola vez. En la realidad los logs llegarían día a día; acá están todos desde el principio, y por eso el pipeline filtra el día que le toca.</span><span class="where">S3 · raw/</span></div></li>
+          <li><div class="what"><b>FiltrarDatos</b><span>Lee los crudos de S3, deja el día a procesar y solo los advertisers activos.</span><span class="where">S3 · intermediate/{fecha}/</span></div></li>
+          <li><div class="what"><b>TopCTR y TopProduct, en paralelo</b><span>Cada uno lee lo filtrado y deja su top 20 por advertiser.</span><span class="where">S3 · results/{fecha}/</span></div></li>
+          <li><div class="what"><b>DBWriting</b><span>La única tarea que escribe en Postgres. Si se reintenta, reemplaza las filas de ese día y no duplica.</span><span class="where">PostgreSQL · base recommendations</span></div></li>
+          <li><div class="what"><b>La API lee y responde</b><span>Solo lee: nunca escribe en la base.</span><span class="where">GET /recommendations · /history · /stats</span></div></li>
+        </ol>
+        <p class="muted">Entre tareas los datos no viajan por Airflow: cada una deja su archivo en S3 y la siguiente lo lee de ahí. Las rutas dependen solo de la fecha.</p>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <h3>Día lógico, no día del reloj</h3>
+          <p>El DAG corre una vez por día, pero cada corrida procesa la fecha que le asigna Airflow (su fecha lógica menos un día), no el día en que se ejecuta. Al prenderlo el 29/11, en unos 30 segundos corrió 14 veces y se puso al día:</p>
+          <div class="table-scroll">
+            <table class="runs">
+              <thead><tr><th>Corrida (fecha lógica)</th><th>Procesa los logs del</th></tr></thead>
+              <tbody>
+                <tr><td>16/11 00:00</td><td>15/11</td></tr>
+                <tr><td>17/11 00:00</td><td>16/11</td></tr>
+                <tr class="gap"><td colspan="2">…</td></tr>
+                <tr><td>29/11 00:00</td><td>28/11</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Un servidor Postgres, dos bases</h3>
+          <div class="dbs">
+            <div class="db"><code>airflow</code><span>Metadata interna de Airflow: corridas y estado de cada tarea.</span></div>
+            <div class="db"><code>recommendations</code><span>La tabla que escribe el pipeline y lee la API.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-aws">
+    <p class="eyebrow">En AWS</p>
+    <h2 id="s-aws">Cuatro servicios, y no son todos máquinas</h2>
+    <div class="aws-scroll" role="img" aria-label="Arquitectura en AWS: EC2 con Airflow lee y escribe en S3 y escribe en RDS; ECS con la API lee de RDS y responde a los usuarios.">
+      <div class="aws">
+        <div class="node s3"><span class="svc">S3</span><b>Datos</b><small>raw/, intermediate/, results/</small></div>
+        <div class="v1" aria-hidden="true">↕ el pipeline lee y escribe</div>
+        <div class="node core ec2"><span class="svc">EC2</span><b>Airflow</b><small>el pipeline nocturno</small></div>
+        <div class="arrow a1" aria-hidden="true">escribe<br>→</div>
+        <div class="node core rds"><span class="svc">RDS</span><b>PostgreSQL</b><small>bases airflow y recommendations</small></div>
+        <div class="arrow a2" aria-hidden="true">lee<br>←</div>
+        <div class="node core ecs"><span class="svc">ECS Express</span><b>API</b><small>imagen subida a ECR</small></div>
+        <div class="arrow a3" aria-hidden="true">←</div>
+        <div class="node usr"><span class="svc">HTTP</span><b>Usuarios</b></div>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Pieza</th><th>Servicio</th><th>¿Es una máquina que manejamos?</th><th>En local (docker compose)</th></tr></thead>
+        <tbody>
+          <tr><td>Datos crudos e intermedios</td><td><strong>S3</strong></td><td><span class="no">No.</span> Es almacenamiento de archivos (buckets)</td><td>Contenedor <code>s3</code> (RustFS)</td></tr>
+          <tr><td>Airflow</td><td><strong>EC2</strong></td><td><span class="yes">Sí.</span> Máquina virtual: entramos por SSH, instalamos Airflow y levantamos los procesos con <code>-D</code></td><td>Contenedor <code>airflow</code></td></tr>
+          <tr><td>Base de datos</td><td><strong>RDS</strong></td><td><span class="no">No.</span> AWS administra el servidor; solo nos conectamos a la base</td><td>Contenedor <code>db</code> (postgres:17)</td></tr>
+          <tr><td>API</td><td><strong>ECS Express Mode</strong></td><td><span class="no">No.</span> Le damos la imagen Docker (subida antes a ECR) y AWS la corre con una URL pública</td><td>Contenedor <code>api</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h3>Lo que conecta las piezas (y donde aparecen casi todos los errores)</h3>
+      <ul>
+        <li><strong>Security groups:</strong> RDS tiene que aceptar conexiones al puerto 5432 desde la EC2 y desde el servicio de ECS, y de nadie más.</li>
+        <li><strong>Rol IAM de la EC2:</strong> le da permiso para leer y escribir en el bucket de S3, sin guardar claves en la máquina.</li>
+        <li><strong>Variables de entorno:</strong> el código es el mismo en local y en AWS; solo cambian <code>DB_HOST</code>, <code>S3_BUCKET</code> y el resto de la configuración.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-partes">
+    <p class="eyebrow">Qué hay que construir</p>
+    <h2 id="s-partes">Las tres partes del enunciado</h2>
+
+    <div class="part">
+      <div class="part-head"><h3>1 · Pipeline de datos</h3><span class="tag">Airflow en EC2</span></div>
+      <p>Un DAG que corre todas las noches con cuatro tareas. TopCTR y TopProduct no dependen entre sí, así que pueden correr en paralelo.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Tarea</th><th>Qué hace</th></tr></thead>
+          <tbody>
+            <tr><td>FiltrarDatos</td><td>Toma los logs del día y deja solo los advertisers activos</td></tr>
+            <tr><td>TopCTR</td><td>Por advertiser, los 20 productos (o menos) con mejor click-through rate (clicks ÷ impresiones)</td></tr>
+            <tr><td>TopProduct</td><td>Por advertiser, los 20 productos (o menos) más vistos en su web</td></tr>
+            <tr><td>DBWriting</td><td>Escribe los resultados de los dos modelos en PostgreSQL</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="req">
+        <h3>Requisitos</h3>
+        <ul>
+          <li>Lee los datos crudos desde S3 y escribe en S3 la salida de cada tarea.</li>
+          <li>Corre en una instancia EC2; recomiendan <code>t2.small</code>.</li>
+          <li>La base de metadatos de Airflow también va en el PostgreSQL de RDS, no en SQLite (<code>sql_alchemy_conn</code> en <code>airflow.cfg</code>).</li>
+          <li>Webserver, scheduler y dag-processor se levantan en segundo plano con <code>-D</code>. En Airflow 3 el webserver se llama <code>api-server</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="part">
+      <div class="part-head"><h3>2 · API</h3><span class="tag">FastAPI en ECS Express Mode</span></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Endpoint</th><th>Devuelve (JSON)</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /recommendations/{adv}/{modelo}</code></td><td>Las recomendaciones del día para ese advertiser y modelo</td></tr>
+            <tr><td><code>GET /stats/</code></td><td>Estadísticas a elección. Ideas: cantidad de advertisers, cuáles cambian más sus recomendaciones de un día a otro, coincidencia entre los dos modelos</td></tr>
+            <tr><td><code>GET /history/{adv}/</code></td><td>Todas las recomendaciones de ese advertiser en los últimos 7 días</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="req">
+        <h3>Requisitos</h3>
+        <ul>
+          <li>Dockerizada; sugieren la imagen base <code>python:3.12-slim-bullseye</code> (la referencia usa <code>slim-bookworm</code>, que sigue recibiendo actualizaciones).</li>
+          <li>El código va en un working directory llamado <code>app</code>.</li>
+          <li>Se levanta con el servidor ASGI <code>uvicorn</code>.</li>
+          <li>Se publica con AWS ECS Express Mode.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="part">
+      <div class="part-head"><h3>3 · Base de datos</h3><span class="tag">PostgreSQL en RDS</span></div>
+      <ul class="full">
+        <li>El pipeline escribe y la API lee.</li>
+        <li>Hay que usar <code>psycopg2</code> para leer y para escribir: nada de ORM ni <code>pandas.to_sql</code>.</li>
+        <li>Tiene que ser accesible desde EC2 (pipeline) y desde ECS (API). El resto de la configuración es libre.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-trampas">
+    <p class="eyebrow">Lo que el enunciado no dice</p>
+    <h2 id="s-trampas">Decisiones y problemas que vamos a encontrar</h2>
+    <div class="traps">
+      <div class="trap key"><span class="n">1</span><div><h3>El esquema guarda la fecha y acumula</h3><p>Cada recomendación tiene que quedar asociada a su día, y los días se suman en vez de pisarse. Sin eso no hay <code>/history</code> ni estadísticas de variación diaria. Es la decisión de diseño más importante: conviene acordarla entre los cuatro antes de programar.</p></div></div>
+      <div class="trap"><span class="n">2</span><div><h3>Cada corrida procesa solo su día</h3><p>"Los logs del día" es la fecha lógica de la corrida en Airflow, no la fecha de hoy. Como los datos arrancan el 15/11, hay que entender catchup y backfill.</p></div></div>
+      <div class="trap"><span class="n">3</span><div><h3>El CTR tiene casos borde</h3><p>Por advertiser y por día suele haber un solo producto con clicks, y 1 de cada 4 productos con clicks no tiene impresiones (división por cero). Hay que decidir cómo tratarlos y explicarlo en el informe.</p></div></div>
+      <div class="trap"><span class="n">4</span><div><h3>Red y permisos</h3><p>El error más común va a ser que EC2 o ECS no puedan conectarse a RDS: se arregla con Security Groups. Para que EC2 lea S3 hacen falta permisos de IAM.</p></div></div>
+      <div class="trap"><span class="n">5</span><div><h3>psycopg2 en una imagen slim</h3><p>Suele fallar al instalarse porque necesita compilar. <code>psycopg2-binary</code> lo evita.</p></div></div>
+      <div class="trap"><span class="n">6</span><div><h3>Credenciales fuera del código</h3><p>Usuario y contraseña de la base van en variables de entorno, nunca en el repositorio.</p></div></div>
+      <div class="trap"><span class="n">7</span><div><h3>Memoria y costos</h3><p>Airflow en una t2.small (2 GB) anda justo: si el scheduler se cae sin explicación, probablemente sea memoria. Y cualquier servicio que quede prendido sigue costando: apaguemos lo que no usemos.</p></div></div>
+    </div>
+  </section>
+
+  <div class="duo">
+  <section aria-labelledby="s-plan">
+    <p class="eyebrow">Propuesta</p>
+    <h2 id="s-plan">Cronograma tentativo</h2>
+    <p class="muted">Primero todo en local, después AWS. Así los errores de lógica no se mezclan con los de infraestructura.</p>
+    <ol class="timeline">
+      <li><span class="when">16 – 22 nov</span><div class="what"><b>Arranque</b><span>Inscribir el grupo, crear el repo, acordar el esquema de la tabla y programar las cuatro tareas como Python plano sobre los CSV.</span></div></li>
+      <li><span class="when">23 – 29 nov</span><div class="what"><b>Todo en local</b><span>API con FastAPI contra un PostgreSQL en Docker. Pasar las tareas a un DAG de Airflow corriendo en local.</span></div></li>
+      <li><span class="when">30 nov – 6 dic</span><div class="what"><b>Primera mitad en AWS</b><span>RDS, buckets de S3 con los datos y Airflow en EC2. La clase práctica del miércoles 2/12 sirve para traer dudas.</span></div></li>
+      <li><span class="when">7 – 13 dic</span><div class="what"><b>API en la nube e informe</b><span>Imagen Docker publicada en ECS Express Mode, prueba de punta a punta y redacción del informe.</span></div></li>
+      <li class="hard"><span class="when">Lun 14 dic</span><div class="what"><b>Entrega · 23:59</b><span>Repositorio + informe corto (pasos principales y dificultades), una sola entrega por grupo en la carpeta TP Final del campus.</span></div></li>
+      <li class="hard"><span class="when">Jue 17 dic</span><div class="what"><b>Corrección</b><span>Servicios levantados, en el horario que coordinemos con el corrector.</span></div></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="s-roles">
+    <p class="eyebrow">Propuesta</p>
+    <h2 id="s-roles">Una forma de repartir el trabajo</h2>
+    <p class="muted">Cada uno es responsable de una pieza, pero todos tenemos que entender el sistema completo: el informe y la corrección son del grupo.</p>
+    <div class="roles">
+      <div class="role"><b>Modelos y pipeline</b><p>FiltrarDatos, TopCTR, TopProduct y el DAG de Airflow.</p></div>
+      <div class="role"><b>Base de datos</b><p>Esquema, DBWriting con psycopg2, consultas para la API y conexión de Airflow a RDS.</p></div>
+      <div class="role"><b>API</b><p>Los tres endpoints en FastAPI, el Dockerfile y las estadísticas de <code>/stats</code>.</p></div>
+      <div class="role"><b>Infraestructura AWS</b><p>EC2, S3, RDS, ECS, Security Groups, IAM y control de costos.</p></div>
+    </div>
+  </section>
+  </div>
+
+  <footer>
+    <span>Resumen del enunciado oficial (<span class="mono">Enunciado TP.pdf</span>, material del TP en el campus, publicado el 16/11/2026). Ante cualquier diferencia, vale el enunciado.</span>
+    <span>Más detalle en el repo: <a href="../README.md">README</a> (cómo correrlo y decisiones de diseño), <a href="guia-paso-a-paso.md">guía paso a paso</a> y <a href="deploy-aws.md">deploy en AWS</a>.</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var btn = document.getElementById('copybtn');
+  var code = document.getElementById('clonecmd');
+  if (!btn || !code) return;
+  btn.addEventListener('click', function () {
+    var text = code.textContent;
+    function selectFallback() {
+      var r = document.createRange(); r.selectNodeContents(code);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = 'Seleccionado: copialo con Ctrl+C';
+    }
+    try {
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = 'Copiado';
+        setTimeout(function () { btn.textContent = 'Copiar'; }, 1800);
+      }, selectFallback);
+    } catch (e) { selectFallback(); }
+  });
+})();
+</script>
+</body>
+</html>
