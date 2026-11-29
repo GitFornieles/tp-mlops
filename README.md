@@ -7,6 +7,9 @@ advertiser, los guarda en PostgreSQL y una API en FastAPI los sirve.
 Este repo corre **todo en local con Docker Compose**, simulando cada servicio de
 AWS con un contenedor. El deploy a AWS está en [docs/deploy-aws.md](docs/deploy-aws.md).
 
+Para rehacerlo en equipo por etapas, con valores de control para verificar cada
+paso: [docs/guia-paso-a-paso.md](docs/guia-paso-a-paso.md).
+
 ## Arquitectura
 
 ```
@@ -50,7 +53,9 @@ tp-mlops/
 ├── scripts/
 │   ├── generate_data.py      copia fiel del notebook de la cátedra
 │   └── seed_s3.py            crea el bucket y sube los datos crudos
-└── docs/deploy-aws.md
+└── docs/
+    ├── guia-paso-a-paso.md   cómo rehacerlo por etapas, con valores de control
+    └── deploy-aws.md         pasos para AWS
 ```
 
 ## Levantar todo en local
