@@ -1,137 +1,233 @@
 # Deploy en AWS
 
-Guía para pasar el entorno local a AWS. El código no cambia: solo las variables
-de entorno. Orden sugerido: S3 → RDS → EC2 (Airflow) → ECR + ECS (API).
+Cómo quedó desplegado el sistema en AWS (grupo 7, 2/12/2026) y cómo apagarlo y
+volver a levantarlo. El código es el mismo que en local; solo cambian las
+variables de entorno.
 
-> **Costos.** Apaguen lo que no usen: la EC2 se puede detener, RDS se puede
-> detener hasta 7 días y el servicio de ECS se puede borrar y volver a crear.
-> Revisen seguido que no quede nada prendido.
+> **Costos.** EC2, RDS y la tarea de ECS cobran por hora mientras están
+> encendidas. S3 y ECR cobran solo por lo guardado (casi nada). Apaguen todo
+> cuando no se use: ver [Apagado](#apagado).
 
-> **Antes de empezar.** Los permisos de la cuenta del curso pueden ser
-> limitados. Si algo da `AccessDenied`, el problema es de IAM, no del código.
-> Los pasos de ECS Express Mode son orientativos: es un servicio nuevo,
-> verifiquen el detalle en la documentación oficial de AWS.
+> **Cuenta compartida.** Todos los grupos usan la misma cuenta de AWS. Todos
+> nuestros recursos llevan el prefijo `grupo-7-`: no toquen nada que no lo tenga.
 
-## 0. Credenciales
+## Recursos
 
-```bash
-aws configure                   # access key y secret que da la cátedra; región us-east-1
-aws sts get-caller-identity     # confirma con qué usuario quedaron
-```
+Todo en la región **us-east-2 (Ohio)**, como pide la cátedra.
 
-Las credenciales nunca van al repo ni al chat.
+| Servicio | Recurso | Detalle |
+|---|---|---|
+| S3 | `grupo-7-tp-mlops-2026-125135877685-us-east-2-an` | Datos crudos en `raw/`; el pipeline escribe `intermediate/` y `results/` |
+| EC2 | `grupo-7-2026-airflow` | `t2.small`, Ubuntu 26.04, Python 3.14, Airflow 3.3.2. Key pair `grupo-7-2026-keypair` |
+| RDS | `grupo-7-2026-rds` | PostgreSQL 18.3, `db.t4g.micro`, usuario `grupo7`. Bases `recommendations` y `airflow` |
+| ECR | `grupo-7-2026-api` | Imagen de la API, tag `latest` |
+| ECS Express Mode | `grupo-7-2026-api` (cluster `default`) | Puerto 8000, health check `/health` |
 
-## 1. S3: datos crudos
+- Endpoint de la RDS: `grupo-7-2026-rds.crqgogmoibhx.us-east-2.rds.amazonaws.com`
+- URL de la API: `https://gr-c3cb5eddea564a5c80316b5e414f0b55.ecs.us-east-2.on.aws`
 
-```bash
-aws s3 mb s3://NOMBRE-DEL-BUCKET
-aws s3 cp data/raw/advertiser_ids s3://NOMBRE-DEL-BUCKET/raw/advertiser_ids
-aws s3 cp data/raw/product_views  s3://NOMBRE-DEL-BUCKET/raw/product_views
-aws s3 cp data/raw/ads_views      s3://NOMBRE-DEL-BUCKET/raw/ads_views
-```
+Las contraseñas y las claves de AWS no están en este repo: cada uno las tiene
+por separado.
 
-Si la cátedra provee su propio bucket con los datos, apunten `S3_BUCKET` a ese
-y respeten las rutas `raw/...` (o cambien las constantes de `recommender/storage.py`).
+### Red
 
-## 2. RDS: PostgreSQL
+| Security group | Permite |
+|---|---|
+| `launch-wizard-12` (EC2) | SSH (22) desde cualquier IP, como en la clase |
+| `rds-ec2-9` (RDS) | PostgreSQL (5432) solo desde `ec2-rds-9` (la EC2) y desde `default-grupo-7-2026-api-…` (la API en ECS) |
 
-- Motor PostgreSQL 17, instancia chica (free tier si está disponible).
-- **Security group**: abrir el puerto 5432 **solo** para los security groups de
-  la EC2 y del servicio de ECS. Nunca a `0.0.0.0/0`.
-- Crear las dos bases (desde la EC2, con `psql`):
+La RDS no tiene acceso público. El puerto 8080 de Airflow no está abierto a
+internet.
 
-  ```sql
-  CREATE DATABASE recommendations;
-  CREATE DATABASE airflow;
-  ```
+## Cómo se armó
 
-La tabla `recommendations` la crea el pipeline solo (DBWriting ejecuta
-`schema.sql`, que usa `CREATE TABLE IF NOT EXISTS`).
+El orden importa: la RDS se crea **después** de la EC2 para poder elegir
+"Connect to an EC2 compute resource", que crea solo los security groups.
 
-## 3. EC2: Airflow
-
-- Instancia `t2.small` (2 GB de RAM, lo que recomienda el enunciado). Conviene
-  sumar 1-2 GB de swap: Airflow anda justo con 2 GB.
-- **Rol IAM** de la instancia con permiso de lectura y escritura sobre el
-  bucket. Así `boto3` no necesita access keys.
-- Instalar Airflow igual que en la clase 3, con los providers de Postgres y AWS:
-
-  ```bash
-  python3 -m venv ~/airflow-venv && source ~/airflow-venv/bin/activate
-  AIRFLOW_VERSION=3.3.2
-  PYTHON_VERSION="$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
-  CONSTRAINT_URL="https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-${PYTHON_VERSION}.txt"
-  pip install "apache-airflow[postgres,amazon]==${AIRFLOW_VERSION}" pandas --constraint "${CONSTRAINT_URL}"
-  ```
-
-- Copiar `pipeline/dags/` (con la carpeta `recommender/` adentro) a `~/airflow/dags/`.
-- En `~/airflow/airflow.cfg`:
-
-  ```ini
-  [database]
-  sql_alchemy_conn = postgresql+psycopg2://USUARIO:CONTRASEÑA@ENDPOINT-RDS:5432/airflow
-
-  [core]
-  executor = LocalExecutor
-  load_examples = False
-  ```
-
-- Variables de entorno que usa el pipeline. Tienen que estar exportadas en la
-  terminal desde la que se levantan los procesos (por ejemplo, en `~/.bashrc`):
-
-  ```bash
-  export DB_HOST=ENDPOINT-RDS DB_PORT=5432 DB_NAME=recommendations
-  export DB_USER=USUARIO DB_PASSWORD=CONTRASEÑA
-  export S3_BUCKET=NOMBRE-DEL-BUCKET     # sin S3_ENDPOINT_URL: va al S3 real
-  ```
-
-- Inicializar y levantar como daemons. En Airflow 3 el "webserver" se llama `api-server`:
-
-  ```bash
-  airflow db migrate
-  airflow api-server -D
-  airflow scheduler -D
-  airflow dag-processor -D
-  ```
-
-- La UI queda en el puerto 8080 de la EC2. Para verla sin abrir el puerto a
-  internet: `ssh -L 8080:localhost:8080 ec2-user@IP-DE-LA-EC2` y entrar a
-  http://localhost:8080. La contraseña del usuario admin está en
-  `~/airflow/simple_auth_manager_passwords.json.generated`.
-
-## 4. ECR + ECS Express Mode: la API
-
-1. Crear un repositorio en ECR y subir la imagen. Construyan para `linux/amd64`,
-   aunque su máquina sea ARM:
+1. **S3.** Bucket creado desde la consola, con clase Standard y el cifrado por
+   defecto (SSE-S3). Los tres archivos se subieron a `raw/`.
+2. **EC2.** Launch instance con los valores de la tabla, 16 GiB de disco gp3.
+3. **RDS.** *Full configuration* → PostgreSQL 18 → template *Sandbox* (el que
+   antes se llamaba "Free tier") → Single-AZ → `db.t4g.micro`.
+   - *Connect to an EC2 compute resource* → `grupo-7-2026-airflow`.
+   - Initial database name: `recommendations`.
+   - Desactivados: backups, cifrado, auto minor version upgrade y *Collect
+     detailed database metrics* (los dos últimos usan KMS, sobre el que el
+     usuario del grupo no tiene permisos).
+   - Desde la EC2: `CREATE DATABASE airflow;`
+4. **Airflow en la EC2**, como en la clase 3, dentro de un venv (Ubuntu 26.04
+   no permite `pip install` sobre el Python del sistema):
 
    ```bash
-   aws ecr create-repository --repository-name tp-mlops-api
-   aws ecr get-login-password | docker login --username AWS --password-stdin CUENTA.dkr.ecr.us-east-1.amazonaws.com
-   docker build --platform linux/amd64 -t CUENTA.dkr.ecr.us-east-1.amazonaws.com/tp-mlops-api:v1 api/
-   docker push CUENTA.dkr.ecr.us-east-1.amazonaws.com/tp-mlops-api:v1
+   sudo apt install -y python3-venv postgresql-client
+   python3 -m venv ~/airflow-venv && source ~/airflow-venv/bin/activate
+   AIRFLOW_VERSION=3.3.2
+   PYTHON_VERSION="$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+   CONSTRAINT_URL="https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-${PYTHON_VERSION}.txt"
+   pip install "apache-airflow[postgres]==${AIRFLOW_VERSION}" --constraint "${CONSTRAINT_URL}"
+   pip install psycopg2-binary boto3 pandas
    ```
 
-2. Crear el servicio en ECS Express Mode con esa imagen:
-   - Puerto del contenedor: **8000** (o definan `PORT` con el que pida el servicio).
-   - Health check: **`/health`**.
-   - Variables de entorno: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
-     Mejor todavía: la contraseña en Secrets Manager y no como texto plano.
-   - Que el security group del servicio pueda llegar a RDS (paso 2).
-
-3. Probar con la URL pública que da el servicio:
+   - `airflow db migrate` una vez para generar `~/airflow/airflow.cfg`.
+   - En `airflow.cfg`: `sql_alchemy_conn = postgresql+psycopg2://grupo7:CONTRASEÑA@ENDPOINT-RDS:5432/airflow`
+     y `parallelism = 4`. Después `airflow db migrate` de nuevo.
+   - 2 GB de swap (ver [errores](#errores-encontrados)).
+   - DAGs copiados desde la máquina local:
+     `scp -i ~/.ssh/grupo-7-2026-keypair.pem -r pipeline/dags ubuntu@DNS-EC2:~/airflow/`
+   - Variables de entorno al final de `~/.bashrc`: `DB_HOST`, `DB_PORT`,
+     `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `S3_BUCKET`, `AWS_DEFAULT_REGION`,
+     `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. La cuenta no tiene roles IAM
+     para instancias, así que boto3 usa las claves del grupo.
+   - Procesos como daemons y DAG activado:
+     `airflow api-server -D`, `airflow scheduler -D`, `airflow dag-processor -D`,
+     `airflow dags unpause recommendations`.
+5. **ECR.** Imagen construida para x86_64 y subida desde la máquina local:
 
    ```bash
-   curl https://URL-DEL-SERVICIO/health
-   curl https://URL-DEL-SERVICIO/stats/
+   aws ecr create-repository --repository-name grupo-7-2026-api --region us-east-2
+   docker build --platform linux/amd64 -t 125135877685.dkr.ecr.us-east-2.amazonaws.com/grupo-7-2026-api:latest api/
+   docker push 125135877685.dkr.ecr.us-east-2.amazonaws.com/grupo-7-2026-api:latest
    ```
 
-## Errores típicos
+6. **ECS Express Mode.** Imagen `grupo-7-2026-api:latest`, x86_64, roles
+   existentes `ecsTaskExecutionRole` y `ecsInfrastructureRoleForExpressServices`,
+   puerto 8000, health check `/health`, variables `DB_*`, 0,5 vCPU y 1 GB,
+   mínimo y máximo 1 tarea.
+7. **Regla de red API → RDS:**
+
+   ```bash
+   aws ec2 authorize-security-group-ingress --region us-east-2 \
+     --group-id sg-0b397bcb00f3c7d12 --protocol tcp --port 5432 \
+     --source-group sg-0c81a28c271bf399b
+   ```
+
+## Apagado
+
+En este orden. Todos los comandos se corren desde una máquina con el AWS CLI
+configurado para el grupo (`aws sts get-caller-identity` tiene que mostrar
+`grupo-7-2026`).
+
+1. **API (ECS):** bajar a 0 tareas. El servicio y su URL se conservan.
+
+   ```bash
+   aws ecs update-express-gateway-service --region us-east-2 \
+     --service-arn arn:aws:ecs:us-east-2:125135877685:service/default/grupo-7-2026-api \
+     --scaling-target minTaskCount=0,maxTaskCount=1
+   aws ecs update-service --region us-east-2 --cluster default \
+     --service grupo-7-2026-api --desired-count 0
+   ```
+
+2. **EC2:** *Instance state → **Stop** instance*. **Nunca *Terminate***: borra
+   el disco con Airflow, la configuración y los DAGs.
+
+   ```bash
+   aws ec2 stop-instances --region us-east-2 --instance-ids i-05d6ee6c49a5088f7
+   ```
+
+3. **RDS:** *Actions → Stop temporarily*.
+
+   ```bash
+   aws rds stop-db-instance --region us-east-2 --db-instance-identifier grupo-7-2026-rds
+   ```
+
+   **AWS vuelve a encender la RDS sola a los 7 días.** Si pasa una semana
+   apagada, revisen su estado y deténganla de nuevo.
+
+Verificación: la EC2 en `stopped`, la RDS en `stopped` y el servicio de ECS con
+0 tareas corriendo.
+
+```bash
+aws ec2 describe-instances --region us-east-2 --instance-ids i-05d6ee6c49a5088f7 --query 'Reservations[0].Instances[0].State.Name'
+aws rds describe-db-instances --region us-east-2 --db-instance-identifier grupo-7-2026-rds --query 'DBInstances[0].DBInstanceStatus'
+aws ecs describe-services --region us-east-2 --cluster default --services grupo-7-2026-api --query 'services[0].runningCount'
+```
+
+## Reencendido
+
+Para la corrección (jueves 17/12), conviene empezar el día anterior.
+
+1. **RDS primero** (tarda unos minutos):
+
+   ```bash
+   aws rds start-db-instance --region us-east-2 --db-instance-identifier grupo-7-2026-rds
+   ```
+
+   Esperar a que esté `available`.
+
+2. **EC2:**
+
+   ```bash
+   aws ec2 start-instances --region us-east-2 --instance-ids i-05d6ee6c49a5088f7
+   aws ec2 describe-instances --region us-east-2 --instance-ids i-05d6ee6c49a5088f7 \
+     --query 'Reservations[0].Instances[0].PublicDnsName' --output text
+   ```
+
+   El DNS público cambia cada vez que la instancia se enciende.
+
+3. **Airflow** (por SSH, con el DNS nuevo):
+
+   ```bash
+   ssh -i ~/.ssh/grupo-7-2026-keypair.pem ubuntu@DNS-NUEVO
+   source ~/airflow-venv/bin/activate
+   source ~/.bashrc
+   rm -f ~/airflow/*.pid          # quedan de la sesión anterior
+   airflow api-server -D
+   airflow scheduler -D
+   airflow dag-processor -D
+   ```
+
+   Las variables de entorno y la configuración siguen en el disco; solo hay que
+   volver a levantar los procesos. Por `catchup=True`, el scheduler procesa solo
+   los días que quedaron pendientes mientras estuvo apagado (de a 3 por vez).
+
+4. **API (ECS):** volver a 1 tarea.
+
+   ```bash
+   aws ecs update-express-gateway-service --region us-east-2 \
+     --service-arn arn:aws:ecs:us-east-2:125135877685:service/default/grupo-7-2026-api \
+     --scaling-target minTaskCount=1,maxTaskCount=1
+   ```
+
+5. **Verificar:**
+
+   ```bash
+   curl https://gr-c3cb5eddea564a5c80316b5e414f0b55.ecs.us-east-2.on.aws/health
+   curl https://gr-c3cb5eddea564a5c80316b5e414f0b55.ecs.us-east-2.on.aws/stats/
+   ```
+
+   En `/stats/`, `latest_date` tiene que ser el día anterior al de hoy (después
+   de que termine el catchup).
+
+### Ver la UI de Airflow
+
+El puerto 8080 no está abierto a internet. Se ve con un túnel SSH:
+
+```bash
+ssh -i ~/.ssh/grupo-7-2026-keypair.pem -L 8080:localhost:8080 ubuntu@DNS-EC2
+```
+
+Y entrar a http://localhost:8080 con el usuario `admin`. La contraseña está en
+`~/airflow/simple_auth_manager_passwords.json.generated`, dentro de la EC2.
+
+## Errores encontrados
+
+Los que aparecieron durante este deploy, con su causa y solución.
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `airflow db migrate` falla con `No module named 'asyncpg'` | Airflow 3 abre además una conexión asincrónica a su base de metadata; con PostgreSQL usa el driver `asyncpg`, que no viene con `pip install apache-airflow` | Instalar el extra oficial: `pip install "apache-airflow[postgres]==3.3.2" --constraint …` |
+| Las tareas fallan con `httpx.ConnectError: Connection refused`; `dmesg` muestra `Out of memory: Killed process … (airflow api_ser)` | La `t2.small` tiene 2 GB sin swap. Al arrancar el catchup, el LocalExecutor abrió 8 workers de ~120 MB y Linux mató el api-server; en Airflow 3 las tareas le reportan su estado a él | 2 GB de swap y `[core] parallelism = 4` en `airflow.cfg`. Las tareas fallidas se recuperaron solas con los reintentos del DAG |
+| `docker login` a ECR falla con `pass not initialized` | Docker Desktop en Linux guarda las credenciales con `pass`, que no estaba inicializado | Hacer el login y el push con una configuración temporal: `DOCKER_CONFIG=$(mktemp -d)` (o inicializar `pass`) |
+| Errores de KMS en el formulario de RDS (`kms:ListAliases`) | El usuario del grupo no tiene permisos sobre KMS | Desactivar el cifrado y las métricas detalladas de la RDS |
+| `psql` se queda en `(END)` | El resultado se abre en un paginador | Apretar `q`, o agregar `-P pager=off` |
+| `password authentication failed` + `no pg_hba.conf entry … no encryption` | Contraseña mal escrita en `sql_alchemy_conn`. El segundo mensaje es el reintento sin SSL, que la RDS rechaza | Corregir la contraseña. Si tiene caracteres especiales, codificarla para URL y escribir `%` como `%%` en `airflow.cfg` |
+
+### Otros errores posibles
 
 | Síntoma | Causa probable |
 |---|---|
-| Timeout al conectar a RDS | Security group de RDS sin regla para la EC2 o ECS |
-| `AccessDenied` en S3 | Al rol de la EC2 le falta permiso sobre el bucket |
-| El scheduler se cae sin mensaje | Falta de memoria en la t2.small: sumar swap |
+| Timeout al conectar a RDS | Falta la regla en el security group de la RDS |
+| `AccessDenied` en S3 desde la EC2 | Faltan las variables `AWS_*` en el entorno del scheduler |
 | La tarea de ECS se reinicia en loop | Health check mal configurado (path o puerto) |
 | `exec format error` en ECS | Imagen construida para ARM: usar `--platform linux/amd64` |
-| La API responde 503 | La API no llega a la base: revisar variables `DB_*` y security groups |
+| La API responde 503 | La API no llega a la base: revisar variables `DB_*` y la regla de red |
