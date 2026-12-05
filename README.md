@@ -60,6 +60,7 @@ tp-mlops/
 └── docs/
     ├── resumen-tp.html       resumen visual del TP (abrir en el navegador)
     ├── guia-paso-a-paso.md   cómo rehacerlo por etapas, con valores de control
+    ├── handover.md           estado del proyecto, accesos y pendientes (empezar por acá)
     ├── deploy-aws.md         deploy en AWS, apagado y reencendido
     └── reporte-2026-12-02.md qué se hizo en el deploy del 2/12 y qué falta
 ```
