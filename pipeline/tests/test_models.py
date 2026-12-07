@@ -17,7 +17,6 @@ def as_list(df, adv):
     return list(zip(sub["rank"], sub["product_id"], sub["score"]))
 
 
-# --- FiltrarDatos -----------------------------------------------------------------
 
 
 def test_filter_day_keeps_only_that_day_and_active_advertisers():
@@ -31,7 +30,6 @@ def test_filter_day_keeps_only_that_day_and_active_advertisers():
     assert list(out["product_id"]) == ["p1", "p4"]
 
 
-# --- TopProduct -------------------------------------------------------------------
 
 
 def test_top_product_counts_views_and_breaks_ties_by_product_id():
@@ -54,7 +52,6 @@ def test_top_product_keeps_at_most_n_per_advertiser():
     assert list(out["rank"]) == list(range(1, 21))
 
 
-# --- TopCTR -----------------------------------------------------------------------
 
 
 def test_top_ctr_orders_by_ctr():

@@ -1,13 +1,14 @@
 # Hand-over: sistema de recomendaciones AdTech (grupo 7)
 
-Estado al 5/12/2026. Este documento alcanza para que cualquiera del equipo
+Estado al 7/12/2026. Este documento alcanza para que cualquiera del equipo
 retome el proyecto: qué hay, dónde está, cómo se opera y qué falta.
 
 ## En una línea
 
 El sistema está **construido, probado y desplegado en AWS**. Funcionó de punta a
-punta el 2/12 y quedó **apagado** para no generar costos. Falta el informe,
-mantenerlo apagado hasta la corrección y volver a levantarlo el 16/12.
+punta el 2/12. El servicio de la API se eliminó el 3/12 y el 7/12 se recreó como
+`grupo-7-2026-api-v2`. Al 7/12 todo está **encendido**: hay que mantenerlo así
+hasta la corrección y apagarlo después. Falta el informe.
 
 ## Fechas
 
@@ -15,7 +16,7 @@ mantenerlo apagado hasta la corrección y volver a levantarlo el 16/12.
 |---|---|
 | ~9/12 | AWS vuelve a encender la RDS sola (7 días después de detenerla). **Hay que detenerla de nuevo** |
 | 14/12, 23:59 | Entrega por el campus: link al repo + informe corto (pasos importantes y dificultades). Una entrega por grupo |
-| 16/12 | Volver a levantar todo (ver [Operación](#operación)) |
+| 16/12 | Verificar que todo siga arriba; si se apagó, volver a levantarlo (ver [Operación](#operación)) |
 | 17/12 | Corrección con los servicios levantados, en el horario que coordinemos con el corrector |
 
 ## Qué hace el sistema
@@ -37,7 +38,7 @@ Cada corrida de las 00:00 procesa los logs del día anterior. Los datos van del
 
 ## El repositorio
 
-`https://github.com/GitFornieles/tp-mlops` (privado: pídanle acceso al dueño).
+`https://github.com/GitFornieles/tp-mlops` (público).
 
 | Carpeta o archivo | Contenido |
 |---|---|
@@ -71,17 +72,23 @@ nuestros recursos son los que empiezan con `grupo-7-`. No toquen nada más.
 | Servicio | Recurso | Estado hoy |
 |---|---|---|
 | S3 | `grupo-7-tp-mlops-2026-125135877685-us-east-2-an` | Activo. Datos en `raw/` + salidas del pipeline |
-| EC2 (Airflow) | `grupo-7-2026-airflow` (t2.small, Ubuntu 26.04) | **Detenida** |
-| RDS (PostgreSQL 18) | `grupo-7-2026-rds` | **Detenida** |
+| EC2 (Airflow) | `grupo-7-2026-airflow` (t2.small, Ubuntu 26.04) | **Encendida**, Airflow corriendo |
+| RDS (PostgreSQL 18) | `grupo-7-2026-rds` | **Disponible** |
 | ECR | `grupo-7-2026-api` | Activo. Imagen `latest` |
-| ECS Express Mode (API) | `grupo-7-2026-api` | **0 tareas** (apagada, conserva la URL) |
+| ECS Express Mode (API) | `grupo-7-2026-api-v2` | **1 tarea** en ejecución (creado el 7/12). El servicio `grupo-7-2026-api` se eliminó el 3/12 por una identidad ajena al grupo (registrada en CloudTrail) |
 
-- **URL de la API:** `https://gr-c3cb5eddea564a5c80316b5e414f0b55.ecs.us-east-2.on.aws`
-  Con todo apagado responde 503; eso es lo esperado.
+- **URL de la API:** `https://gr-9ea93a56bf1a4b5485402ad4f044bdcf.ecs.us-east-2.on.aws`
+  Cambió al recrear el servicio. Con la API apagada (0 tareas) responde 503; eso es lo esperado.
 - **Endpoints:** `/recommendations/{adv}/{TopCTR|TopProduct}`, `/history/{adv}/`,
   `/stats/` y `/health`.
 
-### Última verificación (2/12)
+### Última verificación (7/12)
+
+- `/health` responde `{"status":"ok"}`.
+- `/stats/` lee la base: `latest_date` 2026-12-06 (el día anterior), 20 advertisers, 17.600 filas.
+- Regla de red API → RDS agregada en `rds-ec2-9`, desde el security group de la API v2.
+
+### Verificación anterior (2/12)
 
 - 18 corridas del DAG en `success`, días 15/11 al 2/12, 14.400 filas en la base.
 - Los cuatro endpoints respondieron con datos; un modelo inexistente da 404.
@@ -158,7 +165,10 @@ los ampliamos cuando apareció un problema. Cada ampliación está documentada e
 - [ ] Detener la RDS cuando AWS la vuelva a encender (~9/12).
 - [ ] Escribir el informe y entregarlo con el link al repo (14/12).
 - [ ] Coordinar con el corrector el horario del 17/12.
-- [ ] Levantar todo el 16/12 y verificar `/stats/`.
+- [ ] Verificar `/stats/` el 16/12 y después de cada reencendido.
+- [ ] Informar la URL nueva al corrector y ponerla en el informe.
+- [ ] Borrar la regla vieja de RDS que apunta a `sg-0c81a28c271bf399b` (servicio anterior).
+- [ ] Confirmar con la cátedra el apagado de la EC2: la clase enseña *Terminate*; el repo dice *Stop*.
 - [ ] Decidir si el corrector necesita ver la UI de Airflow. Si es así, hay que
       abrir el puerto 8080 en el security group de la EC2 o mostrarla por túnel.
 - [ ] Después de la corrección: apagar todo de nuevo.

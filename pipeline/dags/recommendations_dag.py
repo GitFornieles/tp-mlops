@@ -1,18 +1,4 @@
-"""DAG del TP: calcula las recomendaciones todas las noches.
-
-FiltrarDatos ──┬── TopCTR ─────┬── DBWriting
-               └── TopProduct ─┘
-
-Qué día procesa cada corrida:
-En Airflow 3, con schedule='0 0 * * *', la corrida que arranca a las 00:00 del
-día D tiene fecha lógica D ({{ ds }} = D). A esa hora los logs completos son los
-del día anterior, así que cada corrida procesa D-1 ({{ macros.ds_add(ds, -1) }})
-y guarda las recomendaciones con esa fecha.
-
-Los datos van del 15/11 al 19/12, por eso start_date = 16/11 (procesa el 15/11)
-y end_date = 20/12 (procesa el 19/12). Con catchup=True, al prender el DAG se
-corren todos los días pendientes hasta hoy.
-"""
+"""DAG nocturno de recomendaciones. Cada corrida procesa el día anterior (ver README)."""
 
 from datetime import datetime, timedelta
 

@@ -21,10 +21,10 @@ Todo en la región **us-east-2 (Ohio)**, como pide la cátedra.
 | EC2 | `grupo-7-2026-airflow` | `t2.small`, Ubuntu 26.04, Python 3.14, Airflow 3.3.2. Key pair `grupo-7-2026-keypair` |
 | RDS | `grupo-7-2026-rds` | PostgreSQL 18.3, `db.t4g.micro`, usuario `grupo7`. Bases `recommendations` y `airflow` |
 | ECR | `grupo-7-2026-api` | Imagen de la API, tag `latest` |
-| ECS Express Mode | `grupo-7-2026-api` (cluster `default`) | Puerto 8000, health check `/health` |
+| ECS Express Mode | `grupo-7-2026-api-v2` (cluster `default`) | Puerto 8000, health check `/health`. Reemplaza a `grupo-7-2026-api`, que se eliminó el 3/12 |
 
 - Endpoint de la RDS: `grupo-7-2026-rds.crqgogmoibhx.us-east-2.rds.amazonaws.com`
-- URL de la API: `https://gr-c3cb5eddea564a5c80316b5e414f0b55.ecs.us-east-2.on.aws`
+- URL de la API: `https://gr-9ea93a56bf1a4b5485402ad4f044bdcf.ecs.us-east-2.on.aws` (cambió al recrear el servicio el 7/12)
 
 Las contraseñas y las claves de AWS no están en este repo: cada uno las tiene
 por separado.
@@ -34,7 +34,7 @@ por separado.
 | Security group | Permite |
 |---|---|
 | `launch-wizard-12` (EC2) | SSH (22) desde cualquier IP, como en la clase |
-| `rds-ec2-9` (RDS) | PostgreSQL (5432) solo desde `ec2-rds-9` (la EC2) y desde `default-grupo-7-2026-api-…` (la API en ECS) |
+| `rds-ec2-9` (RDS, `sg-0b397bcb00f3c7d12`) | PostgreSQL (5432) solo desde `ec2-rds-9` (la EC2, `sg-02606d99cb025814f`) y desde `default-grupo-7-2026-api-v2-…` (la API en ECS, `sg-0148bc51581d8e975`). La regla de la API anterior (`sg-0c81a28c271bf399b`) sigue cargada: borrarla |
 
 La RDS no tiene acceso público. El puerto 8080 de Airflow no está abierto a
 internet.
@@ -89,16 +89,18 @@ El orden importa: la RDS se crea **después** de la EC2 para poder elegir
    docker push 125135877685.dkr.ecr.us-east-2.amazonaws.com/grupo-7-2026-api:latest
    ```
 
-6. **ECS Express Mode.** Imagen `grupo-7-2026-api:latest`, x86_64, roles
+6. **ECS Express Mode.** Servicio `grupo-7-2026-api-v2` (creado el 7/12; el original
+   `grupo-7-2026-api` se eliminó el 3/12, y con el mismo nombre no se podía crear
+   mientras seguía en *Draining*). Imagen `grupo-7-2026-api:latest`, x86_64, roles
    existentes `ecsTaskExecutionRole` y `ecsInfrastructureRoleForExpressServices`,
    puerto 8000, health check `/health`, variables `DB_*`, 0,5 vCPU y 1 GB,
    mínimo y máximo 1 tarea.
-7. **Regla de red API → RDS:**
+7. **Regla de red API → RDS** (se agregó desde la consola el 7/12; equivalente en CLI):
 
    ```bash
    aws ec2 authorize-security-group-ingress --region us-east-2 \
      --group-id sg-0b397bcb00f3c7d12 --protocol tcp --port 5432 \
-     --source-group sg-0c81a28c271bf399b
+     --source-group sg-0148bc51581d8e975
    ```
 
 ## Apagado
@@ -111,10 +113,10 @@ configurado para el grupo (`aws sts get-caller-identity` tiene que mostrar
 
    ```bash
    aws ecs update-express-gateway-service --region us-east-2 \
-     --service-arn arn:aws:ecs:us-east-2:125135877685:service/default/grupo-7-2026-api \
+     --service-arn arn:aws:ecs:us-east-2:125135877685:service/default/grupo-7-2026-api-v2 \
      --scaling-target minTaskCount=0,maxTaskCount=1
    aws ecs update-service --region us-east-2 --cluster default \
-     --service grupo-7-2026-api --desired-count 0
+     --service grupo-7-2026-api-v2 --desired-count 0
    ```
 
 2. **EC2:** *Instance state → **Stop** instance*. **Nunca *Terminate***: borra
@@ -139,7 +141,7 @@ Verificación: la EC2 en `stopped`, la RDS en `stopped` y el servicio de ECS con
 ```bash
 aws ec2 describe-instances --region us-east-2 --instance-ids i-05d6ee6c49a5088f7 --query 'Reservations[0].Instances[0].State.Name'
 aws rds describe-db-instances --region us-east-2 --db-instance-identifier grupo-7-2026-rds --query 'DBInstances[0].DBInstanceStatus'
-aws ecs describe-services --region us-east-2 --cluster default --services grupo-7-2026-api --query 'services[0].runningCount'
+aws ecs describe-services --region us-east-2 --cluster default --services grupo-7-2026-api-v2 --query 'services[0].runningCount'
 ```
 
 ## Reencendido
@@ -184,15 +186,15 @@ Para la corrección (jueves 17/12), conviene empezar el día anterior.
 
    ```bash
    aws ecs update-express-gateway-service --region us-east-2 \
-     --service-arn arn:aws:ecs:us-east-2:125135877685:service/default/grupo-7-2026-api \
+     --service-arn arn:aws:ecs:us-east-2:125135877685:service/default/grupo-7-2026-api-v2 \
      --scaling-target minTaskCount=1,maxTaskCount=1
    ```
 
 5. **Verificar:**
 
    ```bash
-   curl https://gr-c3cb5eddea564a5c80316b5e414f0b55.ecs.us-east-2.on.aws/health
-   curl https://gr-c3cb5eddea564a5c80316b5e414f0b55.ecs.us-east-2.on.aws/stats/
+   curl https://gr-9ea93a56bf1a4b5485402ad4f044bdcf.ecs.us-east-2.on.aws/health
+   curl https://gr-9ea93a56bf1a4b5485402ad4f044bdcf.ecs.us-east-2.on.aws/stats/
    ```
 
    En `/stats/`, `latest_date` tiene que ser el día anterior al de hoy (después

@@ -1,13 +1,4 @@
-"""Genera los datos sintéticos del TP.
-
-Es una copia fiel del notebook de la cátedra (GenerateTPData.ipynb): misma
-semilla y mismo orden de llamadas a `random`, así que produce exactamente los
-mismos archivos. Si la cátedra sube sus propios archivos a S3, este script no
-hace falta.
-
-Uso:
-    python scripts/generate_data.py --out data/raw
-"""
+"""Genera los datos sintéticos del TP, copia fiel del notebook de la cátedra (misma semilla)."""
 
 import argparse
 import random

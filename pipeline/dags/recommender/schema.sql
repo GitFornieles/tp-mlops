@@ -1,8 +1,4 @@
--- Tabla de recomendaciones: la escribe el pipeline (DBWriting) y la lee la API.
---
--- Una fila = un producto recomendado, en un puesto, para un advertiser, con un
--- modelo, calculado con los logs de un día. Los días se acumulan (no se pisan),
--- y eso es lo que permite responder /history y las estadísticas de /stats.
+-- Recomendaciones por día, advertiser, modelo y puesto. Los días se acumulan.
 
 CREATE TABLE IF NOT EXISTS recommendations (
     date          DATE             NOT NULL,  -- día de los logs con que se calculó

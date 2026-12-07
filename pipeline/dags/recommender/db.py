@@ -1,4 +1,4 @@
-"""Acceso a PostgreSQL con psycopg2 (lo pide el enunciado)."""
+"""Acceso a PostgreSQL con psycopg2."""
 
 import os
 from pathlib import Path
@@ -30,12 +30,7 @@ def ensure_schema(conn) -> None:
 
 
 def write_recommendations(conn, date: str, model: str, df: pd.DataFrame) -> int:
-    """Reemplaza las recomendaciones de (date, model) por las de `df`.
-
-    Borra e inserta dentro de una misma transacción: si la tarea se reintenta o
-    se vuelve a correr el mismo día, el resultado es el mismo y no quedan filas
-    duplicadas (la tarea es idempotente).
-    """
+    """Reemplaza las recomendaciones de (date, model); idempotente, borra e inserta en una transacción."""
     if model not in MODELS:
         raise ValueError(f"Modelo desconocido: {model!r}")
 
@@ -43,7 +38,7 @@ def write_recommendations(conn, date: str, model: str, df: pd.DataFrame) -> int:
         (date, r.advertiser_id, model, int(r.rank), r.product_id, float(r.score))
         for r in df.itertuples(index=False)
     ]
-    with conn, conn.cursor() as cur:  # `with conn` = commit al final, rollback si hay error
+    with conn, conn.cursor() as cur:  # commit al salir del bloque; rollback si hay error
         cur.execute("DELETE FROM recommendations WHERE date = %s AND model = %s", (date, model))
         if rows:
             execute_values(

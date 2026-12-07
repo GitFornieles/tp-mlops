@@ -1,10 +1,5 @@
-# Entorno local que simula la arquitectura del TP en AWS:
-#
-#   s3 (RustFS)  ->  airflow (pipeline)  ->  db (PostgreSQL)  ->  api (FastAPI)
-#   = S3             = EC2                   = RDS                 = ECS
-#
+# Simula en local la arquitectura de AWS (S3, EC2, RDS, ECS).
 # Uso: cp .env.example .env && docker compose up --build
-# Los servicios se encuentran entre sí por nombre (db, s3), no por localhost.
 
 x-db-env: &db-env
   DB_HOST: db
@@ -50,8 +45,7 @@ services:
       - "9000:9000"  # API S3
       - "9001:9001"  # consola web para ver los buckets
 
-  # Tarea de una sola vez: crea el bucket y sube los datos crudos.
-  # Usa la imagen de Airflow solo porque ya trae boto3 y pandas.
+  # Corre una sola vez: crea el bucket y sube los datos crudos.
   s3-init:
     image: apache/airflow:3.3.2
     entrypoint: ["python", "/opt/tp/scripts/seed_s3.py", "--src", "/opt/tp/data/raw"]
@@ -67,17 +61,16 @@ services:
 
   airflow:
     image: apache/airflow:3.3.2
-    # standalone levanta api-server, scheduler, dag-processor y triggerer en un
-    # solo contenedor. En EC2 se levantan por separado con -D (ver docs/).
+    # standalone levanta todos los procesos de Airflow en un contenedor (en EC2 van con -D).
     command: standalone
     environment:
       <<: [*db-env, *s3-env]
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
-      # Solo en local: entrar a la UI sin usuario ni contraseña
+      # Solo en local: UI sin login
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
-      # El DAG arranca prendido y se pone al día solo (catchup)
+      # El DAG arranca activo y se pone al día solo (catchup)
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
     volumes:
       - ./pipeline/dags:/opt/airflow/dags:ro

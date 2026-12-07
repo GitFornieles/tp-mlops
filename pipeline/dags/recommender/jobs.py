@@ -1,9 +1,4 @@
-"""Una función por tarea del DAG.
-
-Cada función recibe la fecha a procesar ('YYYY-MM-DD') y lee y escribe en el
-storage (S3). Entre tareas no se pasan datos por XCom: cada una sabe en qué
-archivo dejó la suya la anterior, porque las rutas dependen solo de la fecha.
-"""
+"""Una función por tarea del DAG. Las tareas no usan XCom: leen y escriben en S3 según la fecha."""
 
 from recommender import db, models
 from recommender import storage as st

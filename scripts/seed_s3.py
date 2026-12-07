@@ -1,11 +1,4 @@
-"""Crea el bucket y sube los datos crudos a S3 (en local: al emulador RustFS).
-
-Si en --src no están los tres archivos, los genera con generate_data.py en una
-carpeta temporal. Es seguro correrlo varias veces: vuelve a subir los mismos archivos.
-
-Variables de entorno: S3_BUCKET, S3_ENDPOINT_URL (vacía en AWS),
-AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION.
-"""
+"""Crea el bucket y sube los datos crudos a S3; si faltan, los genera antes."""
 
 import argparse
 import os

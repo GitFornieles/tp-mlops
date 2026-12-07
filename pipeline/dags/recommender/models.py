@@ -1,8 +1,4 @@
-"""Los dos modelos de recomendación, como funciones puras sobre DataFrames.
-
-Todas las funciones devuelven un DataFrame con las columnas de RESULT_COLUMNS:
-una fila por (advertiser, puesto) con el producto recomendado y su puntaje.
-"""
+"""Modelos de recomendación como funciones puras sobre DataFrames."""
 
 from collections.abc import Iterable
 
@@ -27,11 +23,7 @@ def _rank_top_n(df: pd.DataFrame, sort_by: list[str], ascending: list[bool], n: 
 
 
 def top_product(product_views: pd.DataFrame, n: int = TOP_N) -> pd.DataFrame:
-    """TopProduct: los n productos más vistos de cada advertiser.
-
-    Empates: a igual cantidad de vistas, se ordena por product_id para que el
-    resultado sea siempre el mismo (determinístico).
-    """
+    """TopProduct: los n productos más vistos de cada advertiser; empates por product_id."""
     if product_views.empty:
         return pd.DataFrame(columns=RESULT_COLUMNS)
 
@@ -44,18 +36,7 @@ def top_product(product_views: pd.DataFrame, n: int = TOP_N) -> pd.DataFrame:
 
 
 def top_ctr(ads_views: pd.DataFrame, n: int = TOP_N) -> pd.DataFrame:
-    """TopCTR: los n productos con mejor click-through rate de cada advertiser.
-
-    Decisiones (ver README, sección "Decisiones de diseño"):
-    - CTR = clicks / impresiones.
-    - Si un producto tiene clicks pero 0 impresiones (pasa en los datos
-      sintéticos), el denominador es max(impresiones, clicks): un click implica
-      que el anuncio se mostró. Así el CTR queda definido y nunca supera 1.
-    - Entran todos los productos con algún evento de anuncio, aunque su CTR sea
-      0; por eso casi siempre hay 20 recomendaciones.
-    - Empates de CTR: primero más clicks, después más impresiones y por último
-      product_id, para que el resultado sea determinístico.
-    """
+    """TopCTR: los n productos con mejor CTR; el denominador es max(impresiones, clicks) (ver README)."""
     if ads_views.empty:
         return pd.DataFrame(columns=RESULT_COLUMNS)
 

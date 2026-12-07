@@ -12,7 +12,6 @@ def test_root_and_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
-# --- /recommendations ----------------------------------------------------------------
 
 
 def test_recommendations_returns_latest_day_ordered_by_rank(client):
@@ -53,7 +52,6 @@ def test_invalid_day_is_422(client):
     assert client.get("/recommendations/ADV1/TopCTR", params={"day": "ayer"}).status_code == 422
 
 
-# --- /history ------------------------------------------------------------------------
 
 
 def test_history_covers_last_7_days_newest_first(client):
@@ -68,7 +66,6 @@ def test_history_unknown_advertiser_is_404(client):
     assert client.get("/history/NOPE/").status_code == 404
 
 
-# --- /stats --------------------------------------------------------------------------
 
 
 def test_stats(client):
@@ -86,7 +83,6 @@ def test_stats_without_data(empty_client):
     assert body["rows"] == 0 and "message" in body
 
 
-# --- base caída ----------------------------------------------------------------------
 
 
 def test_database_down_is_503():

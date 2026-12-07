@@ -39,7 +39,7 @@ app = FastAPI(
 
 @app.exception_handler(psycopg2.OperationalError)
 def database_unavailable(_: Request, exc: psycopg2.OperationalError):
-    # La base no responde (caída, red, credenciales): es un problema nuestro, no del cliente.
+    # Error de la base: se responde 503, no es un error del cliente.
     return JSONResponse(status_code=503, content={"detail": "La base de datos no está disponible"})
 
 

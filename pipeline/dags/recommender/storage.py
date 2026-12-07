@@ -1,9 +1,4 @@
-"""Lectura y escritura de CSV en S3, o en una carpeta local para tests.
-
-En AWS no hace falta S3_ENDPOINT_URL: boto3 va al S3 real y toma las
-credenciales del rol IAM de la instancia EC2. En local, S3_ENDPOINT_URL apunta
-al emulador de S3 (RustFS) que levanta docker compose.
-"""
+"""Lectura y escritura de CSV en S3, o en una carpeta local para tests. Credenciales desde el entorno."""
 
 import io
 import os
